@@ -24,7 +24,7 @@ from typerapp_core.events import (
     RankingChanged,
     SettingsChanged,
 )
-from typerapp_tui.formatting import format_countdown
+from typerapp_text.formatting import format_countdown
 from typerapp_tui.screens.dialogs import NamePrompt, PlayerPicker
 from typerapp_tui.screens.matchday import MatchdayScreen
 from typerapp_tui.screens.profile import ProfileScreen

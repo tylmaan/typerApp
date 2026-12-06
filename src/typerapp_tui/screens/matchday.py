@@ -27,8 +27,9 @@ from typerapp_core.events import (
     ResultsUpdated,
 )
 from typerapp_core.models import MatchStatus, Score
-from typerapp_core.scoring import JokerLimitError, PredictionClosedError, PredictionError
-from typerapp_tui.formatting import format_countdown, plural_matches
+from typerapp_core.scoring import PredictionError
+from typerapp_text.formatting import format_countdown, plural_matches
+from typerapp_text.messages import explain_prediction_error
 from typerapp_tui.screens.dialogs import PlayerPicker, ResultPrompt
 from typerapp_tui.widgets.match_row import MatchRow
 
@@ -318,7 +319,7 @@ class MatchdayScreen(Screen[None]):
         try:
             self.controller.save_prediction(message.match_id, message.home, message.away)
         except PredictionError as error:
-            self.notify(_explain(error), severity="warning")
+            self.notify(explain_prediction_error(error), severity="warning")
             self._reload_predictions()
 
     def action_joker(self) -> None:
@@ -331,7 +332,7 @@ class MatchdayScreen(Screen[None]):
         try:
             self.controller.toggle_joker(row.match_id)
         except PredictionError as error:
-            self.notify(_explain(error), severity="warning")
+            self.notify(explain_prediction_error(error), severity="warning")
 
     def action_enter_result(self) -> None:
         """Type in the real result, which is also how the app works without internet."""
@@ -464,12 +465,3 @@ class MatchdayScreen(Screen[None]):
 
     def action_back(self) -> None:
         self.app.pop_screen()
-
-
-def _explain(error: PredictionError) -> str:
-    """Core exceptions are in English; the player gets Polish."""
-    if isinstance(error, PredictionClosedError):
-        return "Typowanie tej kolejki jest już zamknięte"
-    if isinstance(error, JokerLimitError):
-        return "Joker w tej kolejce jest już wykorzystany"
-    return "Nie udało się zapisać typu"

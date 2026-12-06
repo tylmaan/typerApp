@@ -16,7 +16,7 @@ from textual.widgets import Footer, Label, ListItem, ListView, Static
 
 from typerapp_core.events import PredictionSaved, RankingChanged
 from typerapp_core.ranking import MatchdayPoints
-from typerapp_tui.formatting import format_decimal, plural_predictions
+from typerapp_text.formatting import format_decimal, plural_predictions
 from typerapp_tui.screens.dialogs import PlayerPicker
 from typerapp_tui.screens.matchday import MatchdayScreen
 

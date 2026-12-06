@@ -28,7 +28,12 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/typerapp_core", "src/typerapp_tui", "src/typerapp_gui"]
+packages = [
+    "src/typerapp_core",
+    "src/typerapp_text",
+    "src/typerapp_tui",
+    "src/typerapp_gui",
+]
 
 [tool.ruff]
 line-length = 100
@@ -39,7 +44,7 @@ src = ["src", "tests"]
 select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["typerapp_core", "typerapp_tui", "typerapp_gui"]
+known-first-party = ["typerapp_core", "typerapp_text", "typerapp_tui", "typerapp_gui"]
 known-local-folder = ["helpers"]
 
 [tool.pytest.ini_options]

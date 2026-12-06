@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from typerapp_core.models import MatchStatus
-from typerapp_tui.formatting import (
+from typerapp_text.formatting import (
     STATUS_LABELS,
     STATUS_WIDTH,
     format_countdown,

@@ -15,14 +15,12 @@ from textual.screen import Screen
 from typerapp_core.controller import TyperController
 from typerapp_core.events import DemoModeChanged
 from typerapp_core.providers.base import (
-    CompetitionUnavailable,
-    MissingApiKey,
     ProviderError,
-    RateLimited,
 )
 from typerapp_core.session import Session
+from typerapp_text.formatting import plural_matches
+from typerapp_text.messages import explain_provider_error
 from typerapp_tui.bridge import EventBridge
-from typerapp_tui.formatting import plural_matches
 from typerapp_tui.screens.main_menu import MainMenuScreen
 
 
@@ -115,20 +113,9 @@ class TyperApp(App[None]):
         try:
             changed = self.controller.sync(force=force)
         except ProviderError as error:
-            self.call_from_thread(self.notify, explain_provider(error), severity="warning")
+            self.call_from_thread(self.notify, explain_provider_error(error), severity="warning")
             return
         if quiet and not changed:
             return
         message = f"Zaktualizowano {plural_matches(changed)}" if changed else "Brak nowych wyników"
         self.call_from_thread(self.notify, message)
-
-
-def explain_provider(error: ProviderError) -> str:
-    """Core messages are in English; the player gets Polish."""
-    if isinstance(error, MissingApiKey):
-        return "Brak klucza API: wpisz FOOTBALL_DATA_API_KEY do pliku .env"
-    if isinstance(error, RateLimited):
-        return "Limit zapytań wyczerpany, spróbuj za minutę"
-    if isinstance(error, CompetitionUnavailable):
-        return "Ta liga nie jest pobierana z API — wybierz inną w Ustawieniach (L)"
-    return f"Nie udało się pobrać wyników: {error}"

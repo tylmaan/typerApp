@@ -18,7 +18,7 @@ from textual.timer import Timer
 from textual.widget import Widget
 
 from typerapp_core.models import Match, MatchStatus, Prediction
-from typerapp_tui.formatting import STATUS_WIDTH, format_kickoff, format_score, format_status
+from typerapp_text.formatting import STATUS_WIDTH, format_kickoff, format_score, format_status
 
 HOME, AWAY = 0, 1
 

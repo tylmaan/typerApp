@@ -8,7 +8,11 @@ import pytest
 SRC = Path(__file__).resolve().parents[1] / "src"
 
 FORBIDDEN_IMPORTS: dict[str, set[str]] = {
-    "typerapp_core": {"textual", "PySide6", "typerapp_tui", "typerapp_gui"},
+    # The core knows no interface and no wording: it raises English exceptions, and the
+    # presentation layers turn them into Polish.
+    "typerapp_core": {"textual", "PySide6", "typerapp_tui", "typerapp_gui", "typerapp_text"},
+    # The shared wording is free of every UI library, so both interfaces can use it.
+    "typerapp_text": {"textual", "PySide6", "typerapp_tui", "typerapp_gui"},
     "typerapp_tui": {"PySide6", "typerapp_gui"},
     "typerapp_gui": {"textual", "typerapp_tui"},
 }
