@@ -175,12 +175,6 @@ QToolTip {{
     padding: 4px 8px;
 }}
 
-QStatusBar {{
-    background: {p.surface};
-    border-top: 1px solid {p.border};
-    color: {p.muted};
-}}
-
 QScrollArea {{
     border: none;
     background: transparent;
@@ -535,6 +529,43 @@ QPushButton[role="danger"]:hover, QPushButton[role="danger"]:focus {{
 QDialog#dialog {{
     background: {p.surface};
     border: 1px solid {p.accent_dim};
+}}
+
+QLabel#keys {{
+    color: {p.accent};
+    font-weight: 600;
+}}
+
+QFrame#toast {{
+    background: {p.panel};
+    border: 1px solid {p.border};
+    border-left: 4px solid {p.accent};
+    border-radius: {RADIUS}px;
+}}
+
+QFrame#toast[kind="warning"] {{
+    border-left-color: {p.joker};
+}}
+
+QMenu {{
+    background: {p.panel};
+    border: 1px solid {p.border};
+    border-radius: {RADIUS}px;
+    padding: 6px;
+}}
+
+QMenu::item {{
+    padding: 6px 18px;
+    border-radius: 6px;
+}}
+
+QMenu::item:selected {{
+    background: {p.accent_dim};
+}}
+
+QMenu::item:disabled {{
+    color: {p.muted};
+    background: transparent;
 }}
 """
 

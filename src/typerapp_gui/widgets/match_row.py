@@ -7,8 +7,16 @@ controller itself: that is the page's job, which keeps the row a plain piece of 
 
 from __future__ import annotations
 
-from PySide6.QtCore import Property, QEasingCurve, QPropertyAnimation, Qt, QVariantAnimation, Signal
-from PySide6.QtGui import QColor, QPainter, QPaintEvent
+from PySide6.QtCore import (
+    Property,
+    QEasingCurve,
+    QPoint,
+    QPropertyAnimation,
+    Qt,
+    QVariantAnimation,
+    Signal,
+)
+from PySide6.QtGui import QColor, QContextMenuEvent, QPainter, QPaintEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from typerapp_core.models import Match, MatchStatus, Prediction
@@ -44,6 +52,10 @@ class MatchRow(QFrame):
     advance = Signal(int)
     #: ``(match_id)``: the player tried to type into a match that takes no predictions.
     locked = Signal(int)
+    #: ``(match_id, global position)``: the right button was pressed on the card.
+    menu_requested = Signal(int, QPoint)
+    #: ``(match_id, field)``: the cursor came into one of the card's fields.
+    cursor_entered = Signal(int, int)
 
     def __init__(
         self,
@@ -149,7 +161,12 @@ class MatchRow(QFrame):
                 lambda dx, dy, i=index: self.navigate.emit(self.match_id, i, dx, dy)
             )
             field.locked.connect(lambda: self.locked.emit(self.match_id))
-            field.focus_changed.connect(lambda _focused: self._show_focus())
+            field.focus_changed.connect(lambda focused, i=index: self._on_focus(i, focused))
+
+    def _on_focus(self, index: int, focused: bool) -> None:
+        self._show_focus()
+        if focused:
+            self.cursor_entered.emit(self.match_id, index)
 
     # ------------------------------------------------------------------- state
 
@@ -336,6 +353,10 @@ class MatchRow(QFrame):
         self._flasher.setEndValue(0.0)
         self._flasher.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._flasher.start()
+
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
+        self.menu_requested.emit(self.match_id, event.globalPos())
+        event.accept()
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)

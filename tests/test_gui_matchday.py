@@ -41,7 +41,7 @@ def press(
 
 
 def notice(window: TyperWindow) -> str:
-    return window.statusBar().currentMessage()
+    return window.toasts.latest
 
 
 def predictions(window: TyperWindow) -> dict:
@@ -553,7 +553,7 @@ def test_the_notice_is_not_repeated_for_every_key_pressed(qtbot, window, page) -
     go_to(page, 12)
     page.rows[0].focus_field(HOME)
     type_keys(qtbot, "1")
-    window.statusBar().clearMessage()
+    window.toasts.clear()
 
     type_keys(qtbot, "234")
 

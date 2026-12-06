@@ -7,6 +7,8 @@ costs more than the animation was worth once it has finished.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QAbstractAnimation, QEasingCurve, QPropertyAnimation
 from PySide6.QtWidgets import QGraphicsOpacityEffect, QWidget
 
@@ -26,6 +28,25 @@ def fade_in(widget: QWidget, duration: int = FADE_MS) -> QPropertyAnimation:
     animation.setEndValue(1.0)
     animation.setEasingCurve(QEasingCurve.Type.OutCubic)
     animation.finished.connect(lambda: widget.setGraphicsEffect(None))
+    animation.start(QAbstractAnimation.DeletionPolicy.DeleteWhenStopped)
+    return animation
+
+
+def fade_out(
+    widget: QWidget, then: Callable[[], object] | None = None, duration: int = FADE_MS
+) -> QPropertyAnimation:
+    """Let a widget fade away, and call ``then`` once it is gone, which is where it is removed."""
+    effect = QGraphicsOpacityEffect(widget)
+    effect.setOpacity(1.0)
+    widget.setGraphicsEffect(effect)
+
+    animation = QPropertyAnimation(effect, b"opacity", widget)
+    animation.setDuration(duration)
+    animation.setStartValue(1.0)
+    animation.setEndValue(0.0)
+    animation.setEasingCurve(QEasingCurve.Type.InCubic)
+    if then is not None:
+        animation.finished.connect(then)
     animation.start(QAbstractAnimation.DeletionPolicy.DeleteWhenStopped)
     return animation
 

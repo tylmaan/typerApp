@@ -23,8 +23,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from typerapp_core.models import Match, Score
 from typerapp_gui.theme import SPACING
 from typerapp_gui.transitions import fade_window
+from typerapp_gui.widgets.score_field import ScoreField
 from typerapp_text.settings import LeagueOption
 
 MIN_WIDTH = 400
@@ -114,6 +116,63 @@ class NamePrompt(Dialog):
             self.accept()
         else:
             self.reject()
+
+
+class ResultDialog(Dialog):
+    """Typing in a real result by hand: the fallback when the source has nothing.
+
+    The two numbers are typed like a prediction: a digit sets the field and moves on, and the
+    result can be saved once both are in.
+    """
+
+    def __init__(self, match: Match, parent: QWidget | None = None) -> None:
+        super().__init__("Wynik meczu", parent)
+        self.match = match
+        self.home = ScoreField(self)
+        self.away = ScoreField(self)
+        if match.score is not None:
+            self.home.set_value(match.score.home)
+            self.away.set_value(match.score.away)
+
+        home_team = QLabel(match.home_team, self)
+        home_team.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        away_team = QLabel(match.away_team, self)
+        colon = QLabel(":", self)
+        colon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        row = QHBoxLayout()
+        row.setSpacing(SPACING)
+        row.addWidget(home_team, 1)
+        row.addWidget(self.home)
+        row.addWidget(colon)
+        row.addWidget(self.away)
+        row.addWidget(away_team, 1)
+        self.column.addLayout(row)
+
+        self.save = self.button("Zapisz", "primary")
+        cancel = self.button("Anuluj", "secondary")
+        self.save.setDefault(True)
+        self.save.clicked.connect(self.accept)
+        cancel.clicked.connect(self.reject)
+        self.buttons(self.save, cancel)
+        self.hint("0-9 wpisz · ←→ pole · Enter zapisz · Esc anuluj")
+
+        self.home.changed.connect(lambda _value: self._refresh())
+        self.away.changed.connect(lambda _value: self._refresh())
+        self.home.entered.connect(self.away.setFocus)
+        self.away.entered.connect(self.save.setFocus)
+        self.home.navigate.connect(lambda dx, _dy: self.away.setFocus() if dx > 0 else None)
+        self.away.navigate.connect(lambda dx, _dy: self.home.setFocus() if dx < 0 else None)
+        self._refresh()
+        self.home.setFocus()
+
+    @property
+    def score(self) -> Score | None:
+        if self.home.value is None or self.away.value is None:
+            return None
+        return Score(self.home.value, self.away.value)
+
+    def _refresh(self) -> None:
+        self.save.setEnabled(self.score is not None)
 
 
 class LeaguePicker(Dialog):

@@ -21,6 +21,7 @@ from typerapp_core.providers.base import ResultsProvider
 from typerapp_core.providers.manual import ManualResultsProvider
 from typerapp_core.repository import Repository
 from typerapp_core.session import Session
+from typerapp_gui.icon import app_icon
 from typerapp_gui.theme import apply_theme
 from typerapp_gui.window import TyperWindow
 
@@ -44,6 +45,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     app = QApplication(sys.argv[:1])
     apply_theme(app)
+    app.setWindowIcon(app_icon())
     with Repository.open_default() as repository:
         controller = TyperController(repository, EventBus(), provider=build_provider())
         session = Session(controller)
@@ -51,6 +53,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             session.enter_demo()
         window = TyperWindow(session)
         window.show()
+        window.sync_on_start()  # quietly, unless something changed
         return app.exec()
 
 

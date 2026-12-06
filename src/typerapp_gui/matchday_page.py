@@ -11,13 +11,15 @@ import time
 from collections.abc import Callable
 from datetime import timedelta
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
+    QDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QScrollArea,
     QToolButton,
@@ -40,6 +42,7 @@ from typerapp_core.repository import ACTIVE_LEAGUE
 from typerapp_core.scoring import PredictionError
 from typerapp_core.session import Session
 from typerapp_gui.bridge import EventBridge
+from typerapp_gui.dialogs import ResultDialog
 from typerapp_gui.theme import SPACING, set_property
 from typerapp_gui.transitions import pulse, stop_pulse
 from typerapp_gui.widgets.match_row import AWAY, HOME, MatchRow
@@ -66,12 +69,17 @@ class MatchdayPage(QWidget):
         session: Session,
         bridge: EventBridge,
         notify: Callable[[str], None],
+        sync: Callable[[], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.session = session
         self._notify = notify
+        self._sync = sync or (lambda: None)
+        self._dialog: QDialog | None = None
+        self._menu: QMenu | None = None
+        self._cursor: tuple[int, int] | None = None  # the card and field the cursor was last on
         self._matchday_id: int | None = None
         self._viewed_player_id: int | None = None
         self._matchdays: list[Matchday] = []
@@ -197,7 +205,14 @@ class MatchdayPage(QWidget):
         self._simulate_button.setProperty("role", "secondary")
         self._simulate_button.setToolTip("Tryb demo: rozgrywa mecze po kolei (R)")
         self._simulate_button.clicked.connect(lambda _checked=False: self.simulate())
+        self._result_button = QPushButton("Wpisz wynik", self)
+        self._result_button.setProperty("role", "secondary")
+        self._result_button.setToolTip("Wpisz prawdziwy wynik wybranego meczu (W)")
+        # Pressing it must not take the cursor off the card whose result is wanted.
+        self._result_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._result_button.clicked.connect(lambda _checked=False: self.enter_result_for_focused())
         bottom.addWidget(self._summary, 1)
+        bottom.addWidget(self._result_button)
         bottom.addWidget(self._simulate_button)
         outer.addLayout(bottom)
 
@@ -220,6 +235,8 @@ class MatchdayPage(QWidget):
             "previous": self._action(["[", "Shift+Left"], lambda: self.switch_matchday(-1)),
             "next": self._action(["]", "Shift+Right"], lambda: self.switch_matchday(1)),
             "simulate": self._action("R", self.simulate),
+            "result": self._action("W", self.enter_result_for_focused),
+            "sync": self._action("S", self._sync),
         }
 
     def _action(self, keys: str | list[str], callback: Callable[[], object]) -> QAction:
@@ -312,6 +329,8 @@ class MatchdayPage(QWidget):
         row.navigate.connect(self._navigate)
         row.advance.connect(self._advance)
         row.locked.connect(self._on_locked)
+        row.menu_requested.connect(self._show_menu)
+        row.cursor_entered.connect(self._remember_cursor)
 
     def focus_first_gap(self) -> None:
         """Put the cursor where the player would type next.
@@ -357,6 +376,70 @@ class MatchdayPage(QWidget):
             self._notify("Najpierw wytypuj wynik tego meczu")
         else:
             self._toggle_joker(row.match_id)
+
+    # ------------------------------------------------------------------ the result
+
+    def enter_result_for_focused(self) -> None:
+        """Type in the real result of the match under the cursor, which needs no source."""
+        row = self.focused_row()
+        if row is None and QApplication.focusWidget() is self and self._cursor is not None:
+            # A click on the button gave the focus to the page; the card it left is the one meant.
+            row = self._rows.get(self._cursor[0])
+            if row is not None:
+                row.focus_field(self._cursor[1])
+        if row is None:
+            self._notify("Wybierz mecz, którego wynik chcesz wpisać")
+            return
+        self.ask_result(row.match_id)
+
+    def ask_result(self, match_id: int) -> None:
+        matchday_id = self._matchday_id
+        match = self.controller.match(match_id)
+        if match is None or matchday_id is None or self.controller.is_finished(matchday_id):
+            return
+        if self._dialog is not None:
+            self._dialog.reject()
+        dialog = ResultDialog(match, self.window())
+        self._dialog = dialog
+
+        def done(result: int) -> None:
+            self._dialog = None
+            score = dialog.score
+            if result == QDialog.DialogCode.Accepted and score is not None:
+                self.controller.enter_result(match_id, score)
+                self._notify(f"Zapisano wynik {score}")
+            dialog.deleteLater()
+
+        dialog.finished.connect(done)
+        dialog.open()
+
+    @property
+    def dialog(self) -> QDialog | None:
+        return self._dialog
+
+    @property
+    def menu(self) -> QMenu | None:
+        return self._menu
+
+    def _remember_cursor(self, match_id: int, field: int) -> None:
+        self._cursor = (match_id, field)
+
+    def _show_menu(self, match_id: int, position: QPoint) -> None:
+        """The right button on a card: the things that can be done with that match."""
+        row = self._rows.get(match_id)
+        matchday_id = self._matchday_id
+        if row is None or matchday_id is None:
+            return
+        controller = self.controller
+        menu = QMenu(self)
+        result = menu.addAction("Wpisz wynik…	W")
+        result.setEnabled(not controller.is_finished(matchday_id))
+        result.triggered.connect(lambda _checked=False: self.ask_result(match_id))
+        joker = menu.addAction("Zdejmij jokera	J" if row.joker else "Postaw jokera	J")
+        joker.setEnabled(controller.is_open(matchday_id) and self.is_own and row.is_complete)
+        joker.triggered.connect(lambda _checked=False: self._toggle_joker(match_id))
+        self._menu = menu
+        menu.popup(position)
 
     def _navigate(self, match_id: int, field: int, dx: int, dy: int) -> None:
         index = self._order.index(match_id)
@@ -596,6 +679,10 @@ class MatchdayPage(QWidget):
         is_open = has_matchday and controller.is_open(matchday_id)
 
         self._actions["joker"].setEnabled(is_open and self.is_own)
+        self._actions["result"].setEnabled(has_matchday and not finished)
+        self._result_button.setVisible(has_matchday)
+        self._result_button.setEnabled(has_matchday and not finished)
+        self._actions["sync"].setEnabled(not self.session.demo)
         several = len(self._matchdays) > 1
         for key in ("previous", "next"):
             self._actions[key].setEnabled(several)
@@ -615,7 +702,10 @@ class MatchdayPage(QWidget):
             tail = "0-9 wynik · +/− lub kółko zmienia · J joker"
         else:
             tail = "typowanie zamknięte"
-        self._hints.setText(f"{NAVIGATION} · {tail}")
+        extra = "" if finished else " · W wynik"
+        if not self.session.demo:
+            extra += " · S pobierz wyniki"
+        self._hints.setText(f"{NAVIGATION} · {tail}{extra}")
 
     # ---------------------------------------------------------------- visibility
 
