@@ -7,7 +7,6 @@ a player would: by clicking buttons and pressing the shortcuts, not by calling i
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterator
 
 import pytest
 
@@ -17,7 +16,6 @@ from PySide6.QtGui import QKeySequence  # noqa: E402
 from PySide6.QtWidgets import QPushButton, QToolButton  # noqa: E402
 
 from typerapp_core.controller import TyperController  # noqa: E402
-from typerapp_core.demo import seed_demo_data  # noqa: E402
 from typerapp_core.events import ActivePlayerChanged, DemoModeChanged, EventBus  # noqa: E402
 from typerapp_core.repository import Repository  # noqa: E402
 from typerapp_core.session import Session  # noqa: E402
@@ -26,27 +24,6 @@ from typerapp_gui.bridge import EventBridge  # noqa: E402
 from typerapp_gui.theme import PALETTE, Palette, apply_theme, build_stylesheet  # noqa: E402
 from typerapp_gui.transitions import fade_in  # noqa: E402
 from typerapp_gui.window import PAGES, TyperWindow  # noqa: E402
-
-
-@pytest.fixture
-def repository() -> Iterator[Repository]:
-    with Repository() as repo:
-        seed_demo_data(repo)  # a real database that already has players and matchdays in it
-        yield repo
-
-
-@pytest.fixture
-def session(repository: Repository) -> Session:
-    return Session(TyperController(repository, EventBus()))
-
-
-@pytest.fixture
-def window(qtbot, qapp, session: Session) -> TyperWindow:
-    apply_theme(qapp)
-    win = TyperWindow(session)
-    qtbot.addWidget(win)
-    win.show()
-    return win
 
 
 def nav_buttons(win: TyperWindow) -> dict[str, QPushButton]:
