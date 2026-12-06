@@ -18,8 +18,12 @@ from typerapp_core.providers.base import (
     ProviderError,
 )
 from typerapp_core.session import Session
-from typerapp_text.formatting import plural_matches
-from typerapp_text.messages import explain_provider_error
+from typerapp_text.messages import (
+    explain_provider_error,
+    sync_started,
+    sync_summary,
+    why_cannot_sync,
+)
 from typerapp_tui.bridge import EventBridge
 from typerapp_tui.screens.main_menu import MainMenuScreen
 
@@ -85,28 +89,16 @@ class TyperApp(App[None]):
         them over to this thread, so the screens update themselves."""
         if not self.controller.can_sync():
             if not quiet:
-                self.notify(self._why_not(), severity="warning")
+                self.notify(why_cannot_sync(self.controller, demo=self.demo), severity="warning")
             return
         if not quiet:
-            self.notify(f"Pobieram wyniki z {self.controller.provider.name}…")
+            self.notify(sync_started(self.controller))
         self.run_worker(
             partial(self._sync, force, quiet),
             thread=True,
             exclusive=True,
             group="sync",
         )
-
-    def _why_not(self) -> str:
-        """Why nothing can be fetched right now, said in a way the player can act on."""
-        controller = self.controller
-        if self.demo:
-            return "W trybie demo wyniki wpisujesz sam (W) albo rozgrywasz całą kolejkę (R)"
-        if not controller.provider.online:
-            return "Brak klucza API: wpisz FOOTBALL_DATA_API_KEY do pliku .env"
-        league = controller.league()
-        if league is None:
-            return "Najpierw wybierz ligę w Ustawieniach (L)"
-        return f"Liga {league[0]} nie ma wyników w API — wyniki wpisujesz sam klawiszem W"
 
     def _sync(self, force: bool, quiet: bool) -> None:
         """Runs off the UI thread: nothing here touches a widget directly."""
@@ -117,5 +109,4 @@ class TyperApp(App[None]):
             return
         if quiet and not changed:
             return
-        message = f"Zaktualizowano {plural_matches(changed)}" if changed else "Brak nowych wyników"
-        self.call_from_thread(self.notify, message)
+        self.call_from_thread(self.notify, sync_summary(changed))

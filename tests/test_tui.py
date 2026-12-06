@@ -32,6 +32,7 @@ from typerapp_core.models import (
 from typerapp_core.providers.base import ProviderUnavailable
 from typerapp_core.repository import Repository
 from typerapp_core.session import Session
+from typerapp_text.messages import why_cannot_sync
 from typerapp_tui.app import TyperApp
 from typerapp_tui.screens.dialogs import ResultPrompt, parse_result
 from typerapp_tui.screens.main_menu import MainMenuScreen
@@ -1473,7 +1474,7 @@ def test_syncing_in_the_demo_explains_itself() -> None:
             await choose(pilot, "demo")
 
             assert not app.controller.can_sync()
-            assert "demo" in app._why_not()
+            assert "demo" in why_cannot_sync(app.controller, demo=app.demo)
         repository.close()
 
     run(scenario)
