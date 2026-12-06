@@ -174,6 +174,168 @@ QToolTip {{
     border: 1px solid {p.border};
     padding: 4px 8px;
 }}
+
+QStatusBar {{
+    background: {p.surface};
+    border-top: 1px solid {p.border};
+    color: {p.muted};
+}}
+
+QScrollArea {{
+    border: none;
+    background: transparent;
+}}
+
+QScrollArea > QWidget > QWidget {{
+    background: transparent;
+}}
+
+QScrollBar:vertical {{
+    background: transparent;
+    width: 10px;
+    margin: 2px;
+}}
+
+QScrollBar::handle:vertical {{
+    background: {p.border};
+    border-radius: 4px;
+    min-height: 30px;
+}}
+
+QScrollBar::handle:vertical:hover {{
+    background: {p.accent_dim};
+}}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+    height: 0;
+}}
+
+/* ----------------------------------------------------------- matchday page */
+
+QLabel#countdown {{
+    font-weight: 600;
+}}
+
+QLabel#countdown[state="soon"] {{
+    color: {p.joker};
+}}
+
+QLabel#countdown[state="urgent"], QLabel#countdown[state="closed"] {{
+    color: {p.danger};
+}}
+
+QFrame#matchRow {{
+    background: {p.surface};
+    border: 1px solid {p.border};
+    border-radius: {RADIUS}px;
+}}
+
+QFrame#matchRow:hover {{
+    border-color: {p.accent_dim};
+}}
+
+QFrame#matchRow[active="true"] {{
+    border-color: {p.accent};
+}}
+
+QFrame#scoreField {{
+    background: {p.panel};
+    border: 1px solid {p.border};
+    border-radius: 6px;
+}}
+
+QFrame#scoreField:focus {{
+    border: 2px solid {p.accent};
+    background: {p.accent_dim};
+}}
+
+QFrame#scoreField[state="locked"] {{
+    background: transparent;
+}}
+
+QFrame#scoreField QLabel {{
+    font-size: 17px;
+    font-weight: 700;
+}}
+
+QFrame#scoreField[state="locked"] QLabel {{
+    color: {p.muted};
+}}
+
+QFrame#scoreField QToolButton {{
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: 10px;
+    color: {p.muted};
+}}
+
+QFrame#scoreField QToolButton:hover {{
+    color: {p.accent};
+}}
+
+QLabel#statusChip {{
+    background: {p.panel};
+    border-radius: 9px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+}}
+
+QLabel#statusChip[state="scheduled"] {{
+    color: {p.muted};
+}}
+
+QLabel#statusChip[state="live"] {{
+    color: {p.joker};
+}}
+
+QLabel#statusChip[state="finished"] {{
+    color: {p.accent};
+}}
+
+QLabel#statusChip[state="void"] {{
+    color: {p.danger};
+}}
+
+QLabel#resultScore {{
+    color: {p.accent};
+    font-weight: 700;
+}}
+
+QLabel#points {{
+    color: {p.joker};
+    font-weight: 700;
+}}
+
+QLabel#savedMark {{
+    color: {p.accent};
+}}
+
+QPushButton#jokerButton {{
+    background: transparent;
+    border: none;
+    border-radius: {RADIUS}px;
+    font-size: 20px;
+    color: {p.muted};
+}}
+
+QPushButton#jokerButton:hover:enabled {{
+    color: {p.joker};
+    background: {p.panel};
+}}
+
+QPushButton#jokerButton[joker="true"] {{
+    color: {p.joker};
+}}
+
+QPushButton#jokerButton:disabled {{
+    color: {p.border};
+}}
+
+QPushButton#jokerButton[joker="true"]:disabled {{
+    color: {p.joker};
+}}
 """
 
 

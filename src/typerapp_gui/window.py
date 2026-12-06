@@ -28,6 +28,7 @@ from typerapp_core.controller import TyperController
 from typerapp_core.events import ActivePlayerChanged, DemoModeChanged, SettingsChanged
 from typerapp_core.session import Session
 from typerapp_gui.bridge import EventBridge
+from typerapp_gui.matchday_page import MatchdayPage
 from typerapp_gui.pages import PlaceholderPage
 from typerapp_gui.theme import SPACING, set_property
 from typerapp_gui.transitions import fade_in
@@ -41,6 +42,9 @@ PAGES: tuple[tuple[str, str], ...] = (
 )
 
 SIDEBAR_WIDTH = 200
+
+#: How long a notice stays in the status bar, in milliseconds.
+NOTICE_MS = 5000
 
 
 class TyperWindow(QMainWindow):
@@ -71,8 +75,13 @@ class TyperWindow(QMainWindow):
         self.setCentralWidget(root)
 
         for key, label in PAGES:
-            self._pages[key] = PlaceholderPage(label)
+            self._pages[key] = (
+                MatchdayPage(session, self.bridge, self.notify)
+                if key == "matchday"
+                else PlaceholderPage(label)
+            )
             self._stack.addWidget(self._pages[key])
+        self.statusBar().setSizeGripEnabled(False)
 
         self._add_shortcuts()
         self._cancels = [
@@ -205,6 +214,14 @@ class TyperWindow(QMainWindow):
         if animate:
             fade_in(page)
 
+    def notify(self, text: str) -> None:
+        """A short message for the player, shown at the bottom for a few seconds."""
+        self.statusBar().showMessage(text, NOTICE_MS)
+
+    @property
+    def matchday_page(self) -> MatchdayPage:
+        return self._pages["matchday"]  # type: ignore[return-value]
+
     def switch_player(self, step: int) -> None:
         """Hot-seat: hand the keyboard to the next or previous player."""
         self.controller.switch_player(step)
@@ -235,5 +252,6 @@ class TyperWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         for cancel in self._cancels:
             cancel()
+        self.matchday_page.shutdown()
         self.session.close()
         super().closeEvent(event)

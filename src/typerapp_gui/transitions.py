@@ -28,3 +28,36 @@ def fade_in(widget: QWidget, duration: int = FADE_MS) -> QPropertyAnimation:
     animation.finished.connect(lambda: widget.setGraphicsEffect(None))
     animation.start(QAbstractAnimation.DeletionPolicy.DeleteWhenStopped)
     return animation
+
+
+def pulse(widget: QWidget, low: float = 0.4, period: int = 1000) -> QPropertyAnimation:
+    """Make a widget breathe, for something that must not be overlooked. Runs until stopped.
+
+    Stored on the widget, so a second call does not stack a second animation on the first.
+    """
+    existing = getattr(widget, "_pulse", None)
+    if existing is not None:
+        return existing
+
+    effect = QGraphicsOpacityEffect(widget)
+    widget.setGraphicsEffect(effect)
+    animation = QPropertyAnimation(effect, b"opacity", widget)
+    animation.setDuration(period)
+    animation.setKeyValueAt(0.0, 1.0)
+    animation.setKeyValueAt(0.5, low)
+    animation.setKeyValueAt(1.0, 1.0)
+    animation.setEasingCurve(QEasingCurve.Type.InOutSine)
+    animation.setLoopCount(-1)
+    animation.start()
+    widget._pulse = animation  # type: ignore[attr-defined]
+    return animation
+
+
+def stop_pulse(widget: QWidget) -> None:
+    """Stop the breathing and give the widget back its plain rendering."""
+    animation = getattr(widget, "_pulse", None)
+    if animation is None:
+        return
+    animation.stop()
+    widget._pulse = None  # type: ignore[attr-defined]
+    widget.setGraphicsEffect(None)
