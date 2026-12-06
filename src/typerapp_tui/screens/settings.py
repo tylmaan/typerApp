@@ -17,38 +17,25 @@ from textual.containers import VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Footer, Label, ListItem, ListView, Static
 
-from typerapp_core.controller import season_for
 from typerapp_core.demo import LEAGUE as DEMO_LEAGUE
-from typerapp_core.demo import PLAYER_NAMES as DEMO_PLAYERS
 from typerapp_core.models import ScoringRules
-from typerapp_core.providers.api import COMPETITIONS
+from typerapp_text.settings import (
+    DEADLINE,
+    DEMO_NOTE,
+    JOKER,
+    SCORING,
+    SettingField,
+    league_options,
+    removal_message,
+    remove_data_question,
+    source_summary,
+)
 from typerapp_tui.screens.dialogs import Confirm, LeaguePicker, NamePrompt
 from typerapp_tui.widgets.setting_row import SettingRow
 
 if TYPE_CHECKING:
     from typerapp_core.controller import TyperController
     from typerapp_tui.app import TyperApp
-
-#: key, label, minimum, maximum, suffix, hint
-Field = tuple[str, str, int, int, str, str]
-
-SCORING: tuple[Field, ...] = (
-    ("exact_score", "dokładny wynik", 0, 99, "pkt", ""),
-    ("goal_difference", "trafiona różnica bramek", 0, 99, "pkt", ""),
-    ("correct_outcome", "trafione rozstrzygnięcie", 0, 99, "pkt", ""),
-    ("both_teams_scored", "oba zespoły strzelą", 0, 99, "pkt", "0 wyłącza"),
-    ("total_goals", "łączna liczba goli", 0, 99, "pkt", "0 wyłącza"),
-    ("matchday_sweep", "cała kolejka trafiona", 0, 99, "pkt", "0 wyłącza"),
-)
-
-JOKER: tuple[Field, ...] = (
-    ("joker_multiplier", "mnożnik punktów", 1, 9, "×", "mnoży bazę i dodatki"),
-    ("jokers_per_matchday", "jokery na kolejkę", 0, 9, "", "0 wyłącza jokera"),
-)
-
-DEADLINE: tuple[Field, ...] = (
-    ("prediction_deadline_minutes", "zamknięcie przed 1. meczem", 0, 1440, "min", ""),
-)
 
 
 class SettingsScreen(Screen[None]):
@@ -91,16 +78,16 @@ class SettingsScreen(Screen[None]):
         )
         yield Footer()
 
-    def _fields(self, fields: tuple[Field, ...], rules: ScoringRules):
-        for key, label, minimum, maximum, suffix, hint in fields:
+    def _fields(self, fields: tuple[SettingField, ...], rules: ScoringRules):
+        for field in fields:
             yield SettingRow(
-                key,
-                label,
-                getattr(rules, key),
-                minimum=minimum,
-                maximum=maximum,
-                suffix=suffix,
-                hint=hint,
+                field.key,
+                field.label,
+                getattr(rules, field.key),
+                minimum=field.minimum,
+                maximum=field.maximum,
+                suffix=field.suffix,
+                hint=field.hint,
             )
 
     async def on_mount(self) -> None:
@@ -123,19 +110,15 @@ class SettingsScreen(Screen[None]):
         return True
 
     def _refresh_source(self) -> None:
-        controller = self.controller
         if cast("TyperApp", self.app).demo:
             self.query_one("#settings-source", Static).update(
-                "[b]tryb demo[/b]   [dim]świeże dane w pamięci, nic nie jest zapisywane[/dim]"
+                f"[b]tryb demo[/b]   [dim]{DEMO_NOTE}[/dim]"
             )
             return
-        league = controller.league()
-        where = f"{league[0]} {league[1]}" if league else "nie wybrano ligi"
-        source = controller.provider.name if controller.can_sync() else "ręcznie wpisywane"
-        last = controller.last_sync()
-        when = f"ostatnio {last.astimezone():%d.%m %H:%M}" if last else "jeszcze nie pobierano"
+        summary = source_summary(self.controller)
         self.query_one("#settings-source", Static).update(
-            f"liga [b]{escape(where)}[/b]   źródło [b]{escape(source)}[/b]   [dim]{when}[/dim]"
+            f"liga [b]{escape(summary.league)}[/b]   źródło [b]{escape(summary.source)}[/b]"
+            f"   [dim]{summary.last_sync}[/dim]"
         )
 
     # ----------------------------------------------------------------- updates
@@ -213,25 +196,11 @@ class SettingsScreen(Screen[None]):
         return int(item.id.removeprefix("settings-player-"))
 
     def _league_options(self) -> list[tuple[str, str, str]]:
-        """``(key, label, season)`` for every competition the app offers, in its own order.
-
-        A league already in the database is listed under the season it was stored for, so the
-        player can go back to it. The current season is always offered too, which is how a
-        league is started, and how one is carried on into a new season. Anything stored under
-        a name that is not one of :data:`COMPETITIONS` (a league picked in an earlier version)
-        is not offered any more.
-        """
-        controller = self.controller
-        current = season_for(controller.now())
-        stored: dict[str, set[str]] = {}
-        for league, season in controller.known_leagues():
-            stored.setdefault(league, set()).add(season)
-
-        options: list[tuple[str, str, str]] = []
-        for _, name in COMPETITIONS:
-            for season in sorted(stored.get(name, set()) | {current}):
-                options.append((f"{name}|{season}", f"{name}  [dim]{season}[/dim]", season))
-        return options
+        """``(key, label, season)`` for every competition the app offers, in its own order."""
+        return [
+            (option.key, f"{option.league}  [dim]{option.season}[/dim]", option.season)
+            for option in league_options(self.controller)
+        ]
 
     def action_pick_league(self) -> None:
         league = self.controller.league()
@@ -264,19 +233,10 @@ class SettingsScreen(Screen[None]):
             self.notify("Najpierw wybierz ligę", severity="warning")
             return
 
-        if league[0] == DEMO_LEAGUE:
-            if not controller.has_demo_data():
-                self.notify("Nie ma już danych demo", severity="information")
-                return
-            question = (
-                f"Usunąć dane demo: ligę {escape(DEMO_LEAGUE)} oraz graczy "
-                f"{', '.join(DEMO_PLAYERS)} razem z ich typami?"
-            )
-        else:
-            question = (
-                f"Usunąć dane ligi {escape(league[0])} {league[1]}:"
-                " kolejki, mecze i wszystkie typy?"
-            )
+        if league[0] == DEMO_LEAGUE and not controller.has_demo_data():
+            self.notify("Nie ma już danych demo", severity="information")
+            return
+        question = escape(remove_data_question(*league))
         self.app.push_screen(Confirm(question, confirm="Tak, usuń"), self._remove_league_data)
 
     async def _remove_league_data(self, confirmed: bool) -> None:
@@ -288,13 +248,11 @@ class SettingsScreen(Screen[None]):
             return
         if league[0] == DEMO_LEAGUE:
             matchdays, players = controller.remove_demo_data()
-            message = f"Usunięto kolejki demo: {matchdays}, graczy: {players}"
         else:
-            matchdays = controller.remove_league(*league)
-            message = f"Usunięto kolejki ligi {league[0]}: {matchdays}"
+            matchdays, players = controller.remove_league(*league), 0
         await self._reload_players()
         self._refresh_source()
-        self.notify(message)
+        self.notify(removal_message(league[0], matchdays, players))
 
     def action_restore_defaults(self) -> None:
         self.app.push_screen(
