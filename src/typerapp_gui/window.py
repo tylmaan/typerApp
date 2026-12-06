@@ -29,9 +29,9 @@ from typerapp_core.events import ActivePlayerChanged, DemoModeChanged, SettingsC
 from typerapp_core.session import Session
 from typerapp_gui.bridge import EventBridge
 from typerapp_gui.matchday_page import MatchdayPage
-from typerapp_gui.pages import PlaceholderPage
 from typerapp_gui.profile_page import ProfilePage
 from typerapp_gui.ranking_page import RankingPage
+from typerapp_gui.settings_page import SettingsPage
 from typerapp_gui.theme import SPACING, set_property
 from typerapp_gui.transitions import fade_in
 
@@ -80,10 +80,10 @@ class TyperWindow(QMainWindow):
             "matchday": lambda: MatchdayPage(session, self.bridge, self.notify),
             "ranking": lambda: RankingPage(session, self.bridge, self.open_profile, self.notify),
             "profile": lambda: ProfilePage(session, self.bridge, self.open_matchday, self.notify),
+            "settings": lambda: SettingsPage(session, self.bridge, self.notify),
         }
-        for key, label in PAGES:
-            build = builders.get(key)
-            self._pages[key] = build() if build else PlaceholderPage(label)
+        for key, _label in PAGES:
+            self._pages[key] = builders[key]()
             self._stack.addWidget(self._pages[key])
         self.statusBar().setSizeGripEnabled(False)
 
@@ -234,6 +234,10 @@ class TyperWindow(QMainWindow):
     def profile_page(self) -> ProfilePage:
         return self._pages["profile"]  # type: ignore[return-value]
 
+    @property
+    def settings_page(self) -> SettingsPage:
+        return self._pages["settings"]  # type: ignore[return-value]
+
     def open_profile(self, player_id: int) -> None:
         """From the ranking to a player's figures. The keyboard's own player is just 'mine'."""
         active = self.controller.active_player()
@@ -278,5 +282,6 @@ class TyperWindow(QMainWindow):
         self.matchday_page.shutdown()
         self.ranking_page.shutdown()
         self.profile_page.shutdown()
+        self.settings_page.shutdown()
         self.session.close()
         super().closeEvent(event)

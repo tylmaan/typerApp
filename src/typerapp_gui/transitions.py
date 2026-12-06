@@ -30,6 +30,21 @@ def fade_in(widget: QWidget, duration: int = FADE_MS) -> QPropertyAnimation:
     return animation
 
 
+def fade_window(window: QWidget, duration: int = FADE_MS) -> QPropertyAnimation:
+    """Bring a window of its own, such as a dialog, in from transparent.
+
+    A top-level window cannot take a graphics effect, so this fades the window itself.
+    """
+    window.setWindowOpacity(0.0)
+    animation = QPropertyAnimation(window, b"windowOpacity", window)
+    animation.setDuration(duration)
+    animation.setStartValue(0.0)
+    animation.setEndValue(1.0)
+    animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+    animation.start(QAbstractAnimation.DeletionPolicy.DeleteWhenStopped)
+    return animation
+
+
 def pulse(widget: QWidget, low: float = 0.4, period: int = 1000) -> QPropertyAnimation:
     """Make a widget breathe, for something that must not be overlooked. Runs until stopped.
 

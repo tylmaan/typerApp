@@ -417,6 +417,125 @@ QLabel#tileValue {{
 QLabel#tileValue[highlight="true"] {{
     color: {p.joker};
 }}
+
+/* ---------------------------------------------------------------- settings */
+
+QLabel[role="section"] {{
+    color: {p.muted};
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}}
+
+QFrame#settingRow {{
+    background: transparent;
+    border-radius: {RADIUS}px;
+}}
+
+QFrame#settingRow:hover {{
+    background: {p.panel};
+}}
+
+QFrame#numberField {{
+    background: {p.panel};
+    border: 1px solid {p.border};
+    border-radius: 6px;
+}}
+
+QFrame#numberField:focus {{
+    border: 2px solid {p.accent};
+}}
+
+QFrame#numberField QLabel {{
+    font-size: 16px;
+    font-weight: 700;
+}}
+
+QFrame#numberField QToolButton {{
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: 18px;
+    color: {p.muted};
+}}
+
+QFrame#numberField QToolButton:hover {{
+    color: {p.accent};
+}}
+
+QFrame#numberField QToolButton:disabled {{
+    color: {p.border};
+}}
+
+QListWidget {{
+    background: {p.panel};
+    border: 1px solid {p.border};
+    border-radius: {RADIUS}px;
+    padding: 4px;
+    outline: none;
+}}
+
+QListWidget:focus {{
+    border: 2px solid {p.accent};
+}}
+
+QListWidget::item {{
+    padding: 6px 10px;
+    border-radius: 6px;
+}}
+
+QListWidget::item:selected {{
+    background: {p.accent_dim};
+    color: {p.text};
+}}
+
+QLineEdit {{
+    background: {p.panel};
+    border: 1px solid {p.border};
+    border-radius: 6px;
+    padding: 8px 10px;
+    selection-background-color: {p.accent_dim};
+}}
+
+QLineEdit:focus {{
+    border: 2px solid {p.accent};
+}}
+
+QPushButton[role="secondary"]:focus {{
+    border-color: {p.accent};
+}}
+
+QPushButton[role="primary"], QPushButton[role="danger"] {{
+    border-radius: {RADIUS}px;
+    padding: 8px 18px;
+    font-weight: 600;
+}}
+
+QPushButton[role="primary"] {{
+    background: {p.accent};
+    border: 1px solid {p.accent};
+    color: {p.on_accent};
+}}
+
+QPushButton[role="primary"]:hover, QPushButton[role="primary"]:focus {{
+    border: 2px solid {p.text};
+}}
+
+QPushButton[role="danger"] {{
+    background: transparent;
+    border: 1px solid {p.danger};
+    color: {p.danger};
+}}
+
+QPushButton[role="danger"]:hover, QPushButton[role="danger"]:focus {{
+    background: {p.danger};
+    color: {p.on_accent};
+}}
+
+QDialog#dialog {{
+    background: {p.surface};
+    border: 1px solid {p.accent_dim};
+}}
 """
 
 
