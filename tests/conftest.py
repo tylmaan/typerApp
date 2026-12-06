@@ -37,15 +37,34 @@ def session(repository):
     return Session(TyperController(repository, EventBus()))
 
 
-@pytest.fixture
-def window(qtbot, qapp, session):
-    """The main window, themed, shown and ready to be driven like a player would."""
-    from typerapp_gui.theme import apply_theme
+def _show_window(qtbot, qapp, session):
+    from typerapp_gui.theme import apply_theme, build_stylesheet
     from typerapp_gui.window import TyperWindow
 
-    apply_theme(qapp)
+    # Setting a stylesheet styles every widget that is still alive again, and the ones left
+    # behind by earlier tests pile up, so it is set once and not for every test.
+    if qapp.styleSheet() != build_stylesheet():
+        apply_theme(qapp)
     win = TyperWindow(session)
     qtbot.addWidget(win)
     win.show()
     qtbot.waitExposed(win)
     return win
+
+
+@pytest.fixture
+def window(qtbot, qapp, session):
+    """The main window, themed, shown and ready to be driven like a player would."""
+    return _show_window(qtbot, qapp, session)
+
+
+@pytest.fixture
+def empty_window(qtbot, qapp):
+    """The main window of a game with no players and no league yet."""
+    from typerapp_core.controller import TyperController
+    from typerapp_core.events import EventBus
+    from typerapp_core.repository import Repository
+    from typerapp_core.session import Session
+
+    with Repository() as repo:
+        yield _show_window(qtbot, qapp, Session(TyperController(repo, EventBus())))

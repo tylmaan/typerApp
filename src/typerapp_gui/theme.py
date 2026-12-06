@@ -336,6 +336,87 @@ QPushButton#jokerButton:disabled {{
 QPushButton#jokerButton[joker="true"]:disabled {{
     color: {p.joker};
 }}
+
+/* ----------------------------------------------------------- ranking, profile */
+
+QFrame#rankingRow, QFrame#profileLine {{
+    background: {p.surface};
+    border: 1px solid {p.border};
+    border-radius: {RADIUS}px;
+}}
+
+QFrame#rankingRow:hover, QFrame#profileLine:hover {{
+    border-color: {p.accent_dim};
+}}
+
+QFrame#rankingRow:focus, QFrame#profileLine:focus {{
+    border: 2px solid {p.accent};
+}}
+
+QFrame#rankingRow[me="true"] {{
+    background: {p.panel};
+    border-color: {p.accent_dim};
+}}
+
+QLabel#rankPosition {{
+    color: {p.muted};
+    font-size: 18px;
+    font-weight: 700;
+}}
+
+QLabel#rankPosition[leader="true"] {{
+    color: {p.joker};
+}}
+
+QLabel#rankName, QLabel#lineNumber {{
+    font-size: 15px;
+    font-weight: 600;
+}}
+
+QLabel#rankYou {{
+    background: {p.accent_dim};
+    border-radius: 8px;
+    padding: 1px 8px;
+    font-size: 11px;
+    font-weight: 600;
+}}
+
+QLabel#rankMove {{
+    color: {p.muted};
+    font-weight: 700;
+}}
+
+QLabel#rankMove[state="up"] {{
+    color: {p.accent};
+}}
+
+QLabel#rankMove[state="down"] {{
+    color: {p.danger};
+}}
+
+QLabel#rankPoints, QLabel#linePoints {{
+    font-size: 17px;
+    font-weight: 700;
+}}
+
+QLabel#linePoints {{
+    color: {p.joker};
+}}
+
+QFrame#statTile {{
+    background: {p.surface};
+    border: 1px solid {p.border};
+    border-radius: {RADIUS}px;
+}}
+
+QLabel#tileValue {{
+    font-size: 26px;
+    font-weight: 700;
+}}
+
+QLabel#tileValue[highlight="true"] {{
+    color: {p.joker};
+}}
 """
 
 

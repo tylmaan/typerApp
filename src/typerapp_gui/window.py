@@ -30,6 +30,8 @@ from typerapp_core.session import Session
 from typerapp_gui.bridge import EventBridge
 from typerapp_gui.matchday_page import MatchdayPage
 from typerapp_gui.pages import PlaceholderPage
+from typerapp_gui.profile_page import ProfilePage
+from typerapp_gui.ranking_page import RankingPage
 from typerapp_gui.theme import SPACING, set_property
 from typerapp_gui.transitions import fade_in
 
@@ -74,12 +76,14 @@ class TyperWindow(QMainWindow):
         layout.addLayout(body, 1)
         self.setCentralWidget(root)
 
+        builders: dict[str, Callable[[], QWidget]] = {
+            "matchday": lambda: MatchdayPage(session, self.bridge, self.notify),
+            "ranking": lambda: RankingPage(session, self.bridge, self.open_profile, self.notify),
+            "profile": lambda: ProfilePage(session, self.bridge, self.open_matchday, self.notify),
+        }
         for key, label in PAGES:
-            self._pages[key] = (
-                MatchdayPage(session, self.bridge, self.notify)
-                if key == "matchday"
-                else PlaceholderPage(label)
-            )
+            build = builders.get(key)
+            self._pages[key] = build() if build else PlaceholderPage(label)
             self._stack.addWidget(self._pages[key])
         self.statusBar().setSizeGripEnabled(False)
 
@@ -222,6 +226,25 @@ class TyperWindow(QMainWindow):
     def matchday_page(self) -> MatchdayPage:
         return self._pages["matchday"]  # type: ignore[return-value]
 
+    @property
+    def ranking_page(self) -> RankingPage:
+        return self._pages["ranking"]  # type: ignore[return-value]
+
+    @property
+    def profile_page(self) -> ProfilePage:
+        return self._pages["profile"]  # type: ignore[return-value]
+
+    def open_profile(self, player_id: int) -> None:
+        """From the ranking to a player's figures. The keyboard's own player is just 'mine'."""
+        active = self.controller.active_player()
+        self.profile_page.show_player(None if active and active.id == player_id else player_id)
+        self.show_page("profile")
+
+    def open_matchday(self, matchday_id: int, player_id: int | None = None) -> None:
+        """From a profile to one matchday, with that player's predictions next to the results."""
+        self.matchday_page.show_matchday(matchday_id, player_id)
+        self.show_page("matchday")
+
     def switch_player(self, step: int) -> None:
         """Hot-seat: hand the keyboard to the next or previous player."""
         self.controller.switch_player(step)
@@ -253,5 +276,7 @@ class TyperWindow(QMainWindow):
         for cancel in self._cancels:
             cancel()
         self.matchday_page.shutdown()
+        self.ranking_page.shutdown()
+        self.profile_page.shutdown()
         self.session.close()
         super().closeEvent(event)
