@@ -532,3 +532,89 @@ def test_a_name_that_does_not_fit_ends_in_an_ellipsis(qtbot) -> None:
 
     shown = label.fontMetrics().elidedText(label.text(), Qt.TextElideMode.ElideRight, 80)
     assert shown.endswith("…") and label.minimumSizeHint().width() < 80
+
+
+# ------------------------------------------------------ room for the names, and the taskbar
+
+
+def test_while_nothing_is_played_the_result_and_points_columns_give_their_room(
+    window, page, qtbot
+) -> None:
+    assert all(row.match.status is MatchStatus.SCHEDULED for row in page.rows)
+    assert not any(not row._result.isHidden() for row in page.rows)
+    assert not any(not row._points_label.isHidden() for row in page.rows)
+    assert not page.outcome_visible
+
+
+def test_the_columns_come_back_for_every_card_once_a_result_lands(window, page, qtbot) -> None:
+    window.controller.enter_result(page.rows[0].match_id, Score(1, 0))
+
+    assert all(not row._result.isHidden() and not row._points_label.isHidden() for row in page.rows)
+    assert page.outcome_visible
+
+
+def test_a_played_matchday_shows_them_from_the_start(window, page, qtbot) -> None:
+    page.switch_matchday(-1)
+
+    assert page.outcome_visible
+    assert all(not row._result.isHidden() for row in page.rows)
+
+
+def test_without_those_columns_the_names_have_the_room(window, page, qtbot) -> None:
+    widths_without = [row._home_team.width() for row in page.rows]
+    window.controller.enter_result(page.rows[0].match_id, Score(1, 0))
+    qtbot.wait(50)
+
+    widths_with = [row._home_team.width() for row in page.rows]
+    assert all(without > with_ for without, with_ in zip(widths_without, widths_with, strict=True))
+
+
+def test_the_taskbar_is_told_which_application_this_is(monkeypatch) -> None:
+    import ctypes
+    import sys
+    from types import SimpleNamespace
+
+    from typerapp_gui.__main__ import APP_ID, claim_taskbar_identity
+
+    told: list[str] = []
+    shell32 = SimpleNamespace(SetCurrentProcessExplicitAppUserModelID=told.append)
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(shell32=shell32), raising=False)
+    monkeypatch.setattr(sys, "platform", "win32")
+
+    claim_taskbar_identity()
+
+    assert told == [APP_ID]
+
+
+def test_other_systems_have_no_taskbar_identity_to_claim(monkeypatch) -> None:
+    import ctypes
+    import sys
+    from types import SimpleNamespace
+
+    from typerapp_gui.__main__ import claim_taskbar_identity
+
+    told: list[str] = []
+    shell32 = SimpleNamespace(SetCurrentProcessExplicitAppUserModelID=told.append)
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(shell32=shell32), raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")
+
+    claim_taskbar_identity()
+
+    assert told == []
+
+
+def test_a_taskbar_that_refuses_does_not_stop_the_start(monkeypatch) -> None:
+    import ctypes
+    import sys
+    from types import SimpleNamespace
+
+    from typerapp_gui.__main__ import claim_taskbar_identity
+
+    def refuse(_id: str) -> None:
+        raise OSError("no")
+
+    shell32 = SimpleNamespace(SetCurrentProcessExplicitAppUserModelID=refuse)
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(shell32=shell32), raising=False)
+    monkeypatch.setattr(sys, "platform", "win32")
+
+    claim_taskbar_identity()  # does not raise

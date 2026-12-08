@@ -25,6 +25,25 @@ from typerapp_gui.icon import app_icon
 from typerapp_gui.theme import apply_theme
 from typerapp_gui.window import TyperWindow
 
+#: What Windows calls this application, so its windows are grouped and iconed as one.
+APP_ID = "tylmaan.typerapp.gui"
+
+
+def claim_taskbar_identity() -> None:
+    """Make Windows group the window under this application and not under Python.
+
+    Without an identity of its own, the process is "python.exe" to the taskbar, and the window
+    wears the interpreter's icon there however the window itself is dressed.
+    """
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    except (AttributeError, OSError):
+        pass  # an icon that is not quite right is not worth failing to start
+
 
 def build_provider() -> ResultsProvider:
     key = football_data_api_key()
@@ -43,7 +62,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
+    claim_taskbar_identity()  # before the first window, or the taskbar has already decided
     app = QApplication(sys.argv[:1])
+    app.setApplicationName("typerApp")
     apply_theme(app)
     app.setWindowIcon(app_icon())
     with Repository.open_default() as repository:

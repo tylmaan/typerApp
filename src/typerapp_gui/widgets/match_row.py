@@ -353,6 +353,15 @@ class MatchRow(QFrame):
         self._flasher.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._flasher.start()
 
+    def set_outcome_visible(self, visible: bool) -> None:
+        """Show or drop the two columns for the result and the points.
+
+        While nothing of a matchday has been played they would only be empty, so the page drops
+        them from every card at once, and the names get the room.
+        """
+        self._result.setVisible(visible)
+        self._points_label.setVisible(visible)
+
     def contextMenuEvent(self, event: QContextMenuEvent) -> None:
         self.menu_requested.emit(self.match_id, event.globalPos())
         event.accept()

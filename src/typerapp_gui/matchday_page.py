@@ -320,10 +320,21 @@ class MatchdayPage(QWidget):
             self._rows[row.match_id] = row
             self._order.append(row.match_id)
 
+        self._refresh_outcome()
         self._refresh_chrome()
         self._award_points()
         if self.isVisible() and (had_focus or QApplication.focusWidget() is None):
             self.focus_first_gap()
+
+    def _refresh_outcome(self) -> None:
+        """The result and points columns exist once something of the matchday has been played."""
+        wanted = any(row.match.status is not MatchStatus.SCHEDULED for row in self._rows.values())
+        for row in self._rows.values():
+            row.set_outcome_visible(wanted)
+
+    @property
+    def outcome_visible(self) -> bool:
+        return any(not row._result.isHidden() for row in self._rows.values())
 
     def _wire(self, row: MatchRow) -> None:
         row.score_entered.connect(self._save)
@@ -520,6 +531,7 @@ class MatchdayPage(QWidget):
             row.flash()
             touched = True
         if touched:
+            self._refresh_outcome()
             self._refresh_chrome()
 
     def _on_points_awarded(self, event: PointsAwarded) -> None:
