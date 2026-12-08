@@ -397,7 +397,9 @@ def test_j_puts_the_joker_on_the_match_with_the_cursor(qtbot, window, page) -> N
     qtbot.keyClick(QApplication.focusWidget(), "j")
 
     assert first.joker and predictions(window)[first.match_id].joker
-    assert "joker na" in page._summary.text()
+    assert f"joker na meczu {first.match.home_team} – {first.match.away_team}" in (
+        page._summary.text()
+    )  # the match, not just one of its teams
 
 
 def test_the_joker_moves_when_it_is_put_somewhere_else(qtbot, window, page) -> None:

@@ -36,6 +36,7 @@ from typerapp_core.models import Matchday, RankingEntry
 from typerapp_core.repository import ACTIVE_LEAGUE
 from typerapp_core.session import Session
 from typerapp_gui.bridge import EventBridge
+from typerapp_gui.scrolling import reveal
 from typerapp_gui.theme import SPACING
 from typerapp_gui.widgets.ranking_board import RankingBoard
 from typerapp_gui.widgets.ranking_row import RankingRow
@@ -144,6 +145,7 @@ class RankingPage(QWidget):
         self._scroll = QScrollArea(self)
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         holder = QWidget()
         column = QVBoxLayout(holder)
         column.setContentsMargins(0, 0, 0, 0)
@@ -258,6 +260,7 @@ class RankingPage(QWidget):
                 row = RankingRow(entry, is_me=bool(active and active.id == entry.player_id))
                 row.activated.connect(self._activate)
                 row.navigate.connect(self._navigate)
+                row.focused.connect(self._reveal)
                 board.add_row(row)
                 row.update_entry(entry, delta)
             else:
@@ -313,6 +316,12 @@ class RankingPage(QWidget):
             order = self._board.order
             target = max(0, min(len(order) - 1, order.index(player_id) + dy))
             self._board.rows[order[target]].setFocus(Qt.FocusReason.TabFocusReason)
+
+    def _reveal(self, player_id: int) -> None:
+        """The page follows the cursor, so a long table never leaves it out of sight."""
+        row = self._board.rows.get(player_id)
+        if row is not None:
+            reveal(self._scroll, row)
 
     def focus_player(self, player_id: int | None) -> None:
         """Put the cursor on a player's card, or on the one holding the keyboard."""

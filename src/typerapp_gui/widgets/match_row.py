@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from typerapp_core.models import Match, MatchStatus, Prediction
 from typerapp_gui.theme import PALETTE, RADIUS, set_property
+from typerapp_gui.widgets.elided_label import ElidedLabel
 from typerapp_gui.widgets.score_field import ScoreField
 from typerapp_text.formatting import format_kickoff, format_status
 
@@ -88,18 +89,16 @@ class MatchRow(QFrame):
     def _build(self) -> None:
         row = QHBoxLayout(self)
         row.setContentsMargins(16, 8, 12, 8)
-        row.setSpacing(10)
+        row.setSpacing(8)
 
         self._time = QLabel(self)
         self._time.setProperty("role", "muted")
-        self._time.setFixedWidth(104)
+        self._time.setFixedWidth(106)
 
-        self._home_team = QLabel(self._match.home_team, self)
+        self._home_team = ElidedLabel(self._match.home_team, self)
         self._home_team.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self._away_team = QLabel(self._match.away_team, self)
+        self._away_team = ElidedLabel(self._match.away_team, self)
         self._away_team.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        for team in (self._home_team, self._away_team):
-            team.setMinimumWidth(120)
 
         self.home_field = ScoreField(self)
         self.away_field = ScoreField(self)
@@ -111,15 +110,15 @@ class MatchRow(QFrame):
         self._status = QLabel(self)
         self._status.setObjectName("statusChip")
         self._status.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._status.setFixedWidth(108)
+        self._status.setFixedWidth(96)
 
         self._result = QLabel(self)
         self._result.setObjectName("resultScore")
-        self._result.setFixedWidth(48)
+        self._result.setFixedWidth(44)
         self._result.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._points_label = QLabel(self)
         self._points_label.setObjectName("points")
-        self._points_label.setFixedWidth(52)
+        self._points_label.setFixedWidth(48)
 
         self._saved_mark = QLabel("✔", self)
         self._saved_mark.setObjectName("savedMark")

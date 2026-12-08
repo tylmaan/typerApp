@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QKeyEvent
+from PySide6.QtGui import QFocusEvent, QKeyEvent
 from PySide6.QtWidgets import QAbstractItemView, QListWidget, QListWidgetItem, QWidget
 
 from typerapp_core.models import Player
@@ -14,6 +14,8 @@ ROW_HEIGHT = 34
 class PlayerList(QListWidget):
     #: Up was pressed on the first player, so the cursor should go back where it came from.
     leave_up = Signal()
+    #: The cursor came into the list, so a page that scrolls can show it.
+    focused = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -43,6 +45,10 @@ class PlayerList(QListWidget):
     @property
     def names(self) -> list[str]:
         return [self.item(i).text().strip().removeprefix("▸").strip() for i in range(self.count())]
+
+    def focusInEvent(self, event: QFocusEvent) -> None:
+        super().focusInEvent(event)
+        self.focused.emit()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() == Qt.Key.Key_Up and self.currentRow() <= 0 and not event.modifiers():

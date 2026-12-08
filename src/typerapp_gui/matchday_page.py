@@ -43,10 +43,11 @@ from typerapp_core.scoring import PredictionError
 from typerapp_core.session import Session
 from typerapp_gui.bridge import EventBridge
 from typerapp_gui.dialogs import ResultDialog
+from typerapp_gui.scrolling import reveal
 from typerapp_gui.theme import SPACING, set_property
 from typerapp_gui.transitions import pulse, stop_pulse
 from typerapp_gui.widgets.match_row import AWAY, HOME, MatchRow
-from typerapp_text.formatting import format_countdown, plural_matches
+from typerapp_text.formatting import format_countdown, format_joker, plural_matches
 from typerapp_text.messages import explain_prediction_error
 
 #: When the countdown starts to look worried, and when it starts to breathe.
@@ -190,6 +191,7 @@ class MatchdayPage(QWidget):
         self._scroll = QScrollArea(self)
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._list = QWidget()
         self._column = QVBoxLayout(self._list)
         self._column.setContentsMargins(0, 0, 0, 0)
@@ -423,6 +425,9 @@ class MatchdayPage(QWidget):
 
     def _remember_cursor(self, match_id: int, field: int) -> None:
         self._cursor = (match_id, field)
+        row = self._rows.get(match_id)
+        if row is not None:
+            reveal(self._scroll, row)  # the page follows the cursor
 
     def _show_menu(self, match_id: int, position: QPoint) -> None:
         """The right button on a card: the things that can be done with that match."""
@@ -667,7 +672,7 @@ class MatchdayPage(QWidget):
         text = f"Wytypowano {filled} z {plural_matches(len(rows))}"
         joker = next((row for row in rows if row.joker), None)
         if joker is not None:
-            text += f" · joker na {joker.match.home_team}"
+            text += f" · {format_joker(joker.match)}"
         self._summary.setText(text)
 
     def _update_actions(self) -> None:

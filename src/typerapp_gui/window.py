@@ -67,7 +67,7 @@ class TyperWindow(QMainWindow):
 
         self.setWindowTitle("typerApp")
         self.setWindowIcon(app_icon())
-        self.setMinimumSize(900, 600)
+        self.setMinimumSize(1000, 600)
         self.resize(1100, 720)
 
         root = QWidget(self)

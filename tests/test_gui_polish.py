@@ -417,3 +417,118 @@ def test_the_icon_is_a_green_ball_on_a_clear_background(window) -> None:
 
 def test_the_window_wears_the_icon(window) -> None:
     assert not window.windowIcon().isNull()
+
+
+# ------------------------------------------------------- the page follows the cursor
+
+
+def inside(scroll, widget) -> bool:
+    """Whether the whole widget is in the part of the page the player can see."""
+    visible = scroll.viewport().rect()
+    top_left = widget.mapTo(scroll.viewport(), QPoint(0, 0))
+    return visible.contains(top_left) and visible.contains(
+        top_left + QPoint(widget.width() - 1, widget.height() - 1)
+    )
+
+
+def test_going_down_the_matchday_scrolls_the_page_after_the_cursor(window, page, qtbot) -> None:
+    page._scroll.setMaximumHeight(150)  # not all the cards fit any more
+    page.focus_first_gap()
+    qtbot.waitUntil(lambda: page.focused_row() is not None, timeout=2000)
+    last = page.rows[-1]
+    assert not inside(page._scroll, last)
+
+    for _ in range(len(page.rows)):
+        qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Down)
+
+    qtbot.waitUntil(last.has_focus_inside, timeout=2000)
+    assert page._scroll.verticalScrollBar().value() > 0
+    assert inside(page._scroll, last)
+
+
+def test_and_back_up_again(window, page, qtbot) -> None:
+    page._scroll.setMaximumHeight(150)
+    page.rows[-1].focus_field(0)
+    qtbot.waitUntil(page.rows[-1].has_focus_inside, timeout=2000)
+    assert page._scroll.verticalScrollBar().value() > 0
+
+    for _ in range(len(page.rows)):
+        qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Up)
+
+    qtbot.waitUntil(page.rows[0].has_focus_inside, timeout=2000)
+    assert inside(page._scroll, page.rows[0])
+
+
+def test_the_ranking_follows_the_cursor_too(window, qtbot) -> None:
+    window.show_page("ranking", animate=False)
+    ranking = window.ranking_page
+    qtbot.waitUntil(lambda: ranking.focused_row() is not None, timeout=2000)
+    ranking._scroll.setMaximumHeight(130)
+    last = ranking.rows[-1]
+
+    for _ in range(len(ranking.rows)):
+        qtbot.keyClick(ranking.focused_row(), Qt.Key.Key_Down)
+
+    qtbot.waitUntil(last.hasFocus, timeout=2000)
+    assert ranking._scroll.verticalScrollBar().value() > 0
+    assert inside(ranking._scroll, last)
+
+
+def test_the_profile_follows_the_cursor_too(window, qtbot) -> None:
+    window.show_page("profile", animate=False)
+    profile = window.profile_page
+    qtbot.waitUntil(lambda: profile.focused_line() is not None, timeout=2000)
+    profile._scroll.setMaximumHeight(60)
+    last = profile.lines[-1]
+
+    for _ in range(len(profile.lines)):
+        qtbot.keyClick(profile.focused_line(), Qt.Key.Key_Down)
+
+    qtbot.waitUntil(last.hasFocus, timeout=2000)
+    assert profile._scroll.verticalScrollBar().value() > 0
+    assert inside(profile._scroll, last)
+
+
+def test_the_settings_follow_the_cursor_down_to_the_players(window, qtbot) -> None:
+    window.show_page("settings", animate=False)
+    settings = window.settings_page
+    keys = list(settings.rows)
+    first = settings.rows[keys[0]].field
+    qtbot.waitUntil(first.hasFocus, timeout=2000)
+
+    settings._scroll.setMaximumHeight(200)  # a small window: most of the page is out of sight
+    for key in keys[1:]:
+        qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Down)
+        qtbot.waitUntil(settings.rows[key].field.hasFocus, timeout=2000)
+        assert inside(settings._scroll, settings.rows[key])  # every number is seen when reached
+    qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Down)
+    qtbot.waitUntil(settings.players.hasFocus, timeout=2000)
+
+    assert settings._scroll.verticalScrollBar().value() > 0
+    assert inside(settings._scroll, settings.players)
+
+
+def test_the_cards_fit_the_page_at_the_smallest_window_even_with_a_long_name(
+    window, page, qtbot
+) -> None:
+    window.resize(window.minimumWidth(), window.minimumHeight())
+    long_name = "Wolverhampton Wanderers & Hove Albion United"
+    row = page.rows[0]
+    row._home_team.setText(long_name)
+    qtbot.wait(100)
+
+    assert page._scroll.horizontalScrollBar().maximum() == 0  # nothing to scroll sideways
+    assert row.width() <= page._scroll.viewport().width()
+    assert row._home_team.toolTip() == long_name  # the whole name is still there to read
+
+
+def test_a_name_that_does_not_fit_ends_in_an_ellipsis(qtbot) -> None:
+    from typerapp_gui.widgets.elided_label import ElidedLabel
+
+    label = ElidedLabel("Wolverhampton Wanderers")
+    qtbot.addWidget(label)
+    label.resize(80, 20)
+    label.show()
+
+    shown = label.fontMetrics().elidedText(label.text(), Qt.TextElideMode.ElideRight, 80)
+    assert shown.endswith("…") and label.minimumSizeHint().width() < 80

@@ -30,6 +30,8 @@ class NumberField(QFrame):
     changed = Signal(int)
     #: Up or down was pressed: how far to move, ``-1`` or ``1``.
     navigate = Signal(int)
+    #: The cursor came into the field, so a page that scrolls can show it.
+    focused = Signal()
 
     def __init__(self, minimum: int, maximum: int, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -132,6 +134,7 @@ class NumberField(QFrame):
     def focusInEvent(self, event: QFocusEvent) -> None:
         self._typing = False
         super().focusInEvent(event)
+        self.focused.emit()
 
     def focusOutEvent(self, event: QFocusEvent) -> None:
         self._typing = False

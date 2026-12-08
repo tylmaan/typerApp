@@ -34,12 +34,14 @@ from typerapp_core.ranking import PlayerStats
 from typerapp_core.repository import ACTIVE_LEAGUE
 from typerapp_core.session import Session
 from typerapp_gui.bridge import EventBridge
+from typerapp_gui.scrolling import reveal
 from typerapp_gui.theme import SPACING
 from typerapp_gui.widgets.profile_line import ProfileLine
 from typerapp_gui.widgets.stat_tile import StatTile
 from typerapp_text.formatting import format_decimal
 
 HINTS = "↑↓ kolejka · Enter lub dwuklik: typy z tej kolejki"
+
 
 #: ``(key, caption)`` of the tiles, row by row.
 TILES: tuple[tuple[str, str], ...] = (
@@ -166,6 +168,7 @@ class ProfilePage(QWidget):
         self._scroll = QScrollArea(self._body)
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         holder = QWidget()
         self._column = QVBoxLayout(holder)
         self._column.setContentsMargins(0, 0, 0, 0)
@@ -241,6 +244,7 @@ class ProfilePage(QWidget):
                 line = ProfileLine(row)
                 line.activated.connect(self._activate)
                 line.navigate.connect(self._navigate)
+                line.focused.connect(self._reveal)
                 self._column.insertWidget(self._column.count() - 1, line)
                 self._lines[line.matchday_id] = line
                 self._order.append(line.matchday_id)
@@ -269,6 +273,11 @@ class ProfilePage(QWidget):
         index = self._order.index(matchday_id)
         target = max(0, min(len(self._order) - 1, index + dy))
         self._lines[self._order[target]].setFocus(Qt.FocusReason.TabFocusReason)
+
+    def _reveal(self, matchday_id: int) -> None:
+        line = self._lines.get(matchday_id)
+        if line is not None:
+            reveal(self._scroll, line)
 
     def focus_first(self) -> None:
         """Put the cursor on the matchday last looked at, or on the first one."""

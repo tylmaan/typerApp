@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from typerapp_core.models import MatchStatus
+from typerapp_core.models import Match, MatchStatus
 
 #: Monday first, matching ``datetime.weekday()``.
 WEEKDAYS = ("pon", "wt", "śr", "czw", "pt", "sob", "nd")
@@ -51,6 +51,11 @@ STATUS_LABELS: dict[MatchStatus, str] = {
 
 #: The widest label, so a column of them lines up.
 STATUS_WIDTH = max(len(label) for label in STATUS_LABELS.values())
+
+
+def format_joker(match: Match) -> str:
+    """Which match the joker is on, said with both teams."""
+    return f"joker na meczu {match.home_team} – {match.away_team}"
 
 
 def format_status(status: MatchStatus) -> str:

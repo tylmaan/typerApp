@@ -37,6 +37,7 @@ from typerapp_core.repository import ACTIVE_LEAGUE
 from typerapp_core.session import Session
 from typerapp_gui.bridge import EventBridge
 from typerapp_gui.dialogs import Confirm, LeaguePicker, NamePrompt
+from typerapp_gui.scrolling import reveal
 from typerapp_gui.theme import SPACING
 from typerapp_gui.widgets.player_list import PlayerList
 from typerapp_gui.widgets.setting_row import SettingRow
@@ -116,9 +117,10 @@ class SettingsPage(QWidget):
         title.setProperty("role", "title")
         outer.addWidget(title)
 
-        scroll = QScrollArea(self)
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll = QScrollArea(self)
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         holder = QWidget()
         column = QVBoxLayout(holder)
         column.setContentsMargins(0, 0, SPACING, 0)
@@ -131,13 +133,16 @@ class SettingsPage(QWidget):
                 row = SettingRow(setting, getattr(rules, setting.key), card)
                 row.changed.connect(self._save_rule)
                 row.navigate.connect(self._navigate)
+                row.focused.connect(self._reveal)
                 body.addWidget(row)
                 self._rows[setting.key] = row
             column.addWidget(card)
 
         card, body = self._card("Źródło wyników", holder)
         self._source = QLabel(card)
+        self._source.setWordWrap(True)  # a long league name must not widen the page
         self._last_sync = QLabel(card)
+        self._last_sync.setWordWrap(True)
         self._last_sync.setProperty("role", "muted")
         body.addWidget(self._source)
         body.addWidget(self._last_sync)
@@ -149,6 +154,7 @@ class SettingsPage(QWidget):
         card, body = self._card("Gracze", holder)
         self._players = PlayerList(card)
         self._players.leave_up.connect(self._leave_players)
+        self._players.focused.connect(lambda: reveal(self._scroll, self._players))
         body.addWidget(self._players)
         body.addLayout(
             self._line(
@@ -160,8 +166,8 @@ class SettingsPage(QWidget):
 
         column.addLayout(self._line(self._button("Domyślne zasady", "R", self.restore_defaults)))
         column.addStretch(1)
-        scroll.setWidget(holder)
-        outer.addWidget(scroll, 1)
+        self._scroll.setWidget(holder)
+        outer.addWidget(self._scroll, 1)
 
         self._hints = QLabel(self)
         self._hints.setProperty("role", "muted")
@@ -391,6 +397,12 @@ class SettingsPage(QWidget):
                 self._players.setCurrentRow(0)
             return
         self._rows[keys[index]].field.setFocus(Qt.FocusReason.TabFocusReason)
+
+    def _reveal(self, key: str) -> None:
+        """The page follows the cursor, so the numbers further down never stay out of sight."""
+        row = self._rows.get(key)
+        if row is not None:
+            reveal(self._scroll, row)
 
     def _leave_players(self) -> None:
         last = list(self._rows.values())[-1]

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QKeyEvent, QMouseEvent
+from PySide6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QWidget
 
 from typerapp_core.ranking import MatchdayPoints
@@ -16,6 +16,8 @@ LINE_HEIGHT = 46
 class ProfileLine(QFrame):
     #: The player asked to see this matchday: its id.
     activated = Signal(int)
+    #: The cursor came onto the line: the matchday id, so a page that scrolls can show it.
+    focused = Signal(int)
     #: An up or down arrow was pressed: the matchday id and how far to move.
     navigate = Signal(int, int)
 
@@ -74,6 +76,10 @@ class ProfileLine(QFrame):
             event.accept()
         else:
             super().keyPressEvent(event)
+
+    def focusInEvent(self, event: QFocusEvent) -> None:
+        super().focusInEvent(event)
+        self.focused.emit(self.matchday_id)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self.setFocus(Qt.FocusReason.MouseFocusReason)

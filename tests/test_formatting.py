@@ -10,6 +10,7 @@ from typerapp_text.formatting import (
     STATUS_WIDTH,
     format_countdown,
     format_decimal,
+    format_joker,
     format_kickoff,
     format_score,
     format_status,
@@ -95,3 +96,11 @@ def test_every_status_has_a_label(status: MatchStatus, label: str) -> None:
 def test_every_status_is_covered_and_the_column_fits_the_widest() -> None:
     assert set(STATUS_LABELS) == set(MatchStatus)  # a new status cannot go without a label
     assert max(len(label) for label in STATUS_LABELS.values()) == STATUS_WIDTH
+
+
+def test_the_joker_is_said_to_be_on_the_match_not_on_a_team() -> None:
+    from helpers import make_match
+
+    match = make_match(home_team="Legia", away_team="Lech")
+
+    assert format_joker(match) == "joker na meczu Legia – Lech"

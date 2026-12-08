@@ -28,7 +28,7 @@ from typerapp_core.events import (
 )
 from typerapp_core.models import MatchStatus, Score
 from typerapp_core.scoring import PredictionError
-from typerapp_text.formatting import format_countdown, plural_matches
+from typerapp_text.formatting import format_countdown, format_joker, plural_matches
 from typerapp_text.messages import explain_prediction_error
 from typerapp_tui.screens.dialogs import PlayerPicker, ResultPrompt
 from typerapp_tui.widgets.match_row import MatchRow
@@ -222,7 +222,7 @@ class MatchdayScreen(Screen[None]):
         summary = f"Wytypowano {filled} z {plural_matches(len(rows))}"
         joker = next((row for row in rows if row.joker), None)
         if joker is not None:
-            summary += f" · joker na {escape(joker.match.home_team)}"
+            summary += f" · {escape(format_joker(joker.match))}"
         self.query_one("#matchday-summary", Static).update(summary)
 
     def _reload_predictions(self) -> None:

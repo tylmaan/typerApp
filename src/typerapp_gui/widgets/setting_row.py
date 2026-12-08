@@ -16,6 +16,8 @@ class SettingRow(QFrame):
     changed = Signal(str, int)
     #: Up or down was pressed in the number: the setting's key and how far to move.
     navigate = Signal(str, int)
+    #: The cursor came into the number: the setting's key.
+    focused = Signal(str)
 
     def __init__(self, setting: SettingField, value: int, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -42,6 +44,7 @@ class SettingRow(QFrame):
 
         self.field.changed.connect(lambda value: self.changed.emit(self.key, value))
         self.field.navigate.connect(lambda dy: self.navigate.emit(self.key, dy))
+        self.field.focused.connect(lambda: self.focused.emit(self.key))
 
     @property
     def value(self) -> int:

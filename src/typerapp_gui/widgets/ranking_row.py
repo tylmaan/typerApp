@@ -9,7 +9,7 @@ player last looked, and says so with an arrow.
 from __future__ import annotations
 
 from PySide6.QtCore import QEasingCurve, Qt, QVariantAnimation, Signal
-from PySide6.QtGui import QKeyEvent, QMouseEvent
+from PySide6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QWidget
 
 from typerapp_core.models import RankingEntry
@@ -32,6 +32,8 @@ ARROW_KEYS = {
 class RankingRow(QFrame):
     #: The player asked for this player's profile: the player id.
     activated = Signal(int)
+    #: The cursor came onto the card: the player id, so a page that scrolls can show it.
+    focused = Signal(int)
     #: An arrow key was pressed on the card: the player id and how far to move, ``(dx, dy)``.
     navigate = Signal(int, int, int)
 
@@ -173,6 +175,10 @@ class RankingRow(QFrame):
             event.accept()
         else:
             super().keyPressEvent(event)
+
+    def focusInEvent(self, event: QFocusEvent) -> None:
+        super().focusInEvent(event)
+        self.focused.emit(self.player_id)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self.setFocus(Qt.FocusReason.MouseFocusReason)
